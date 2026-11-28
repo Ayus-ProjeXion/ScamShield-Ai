@@ -11,26 +11,43 @@ logger = logging.getLogger("ScamShieldCopilot")
 
 router = APIRouter(prefix="/copilot", tags=["AI Copilot"])
 
+# Track observed provider status across invocations
+_last_observed_engine: Optional[str] = None
+_last_observed_status: Optional[str] = None
+
 @router.get("/status", response_model=CopilotStatusResponse)
 async def get_copilot_status():
     """
     Returns live copilot engine availability, active model, and configuration state.
+    Uses observed inference outcomes when available.
     """
     has_groq = bool(settings.GROQ_API_KEY)
     has_gemini = bool(settings.GEMINI_API_KEY)
     
-    if has_groq:
+    if _last_observed_engine:
+        active_engine = _last_observed_engine
+        status_val = _last_observed_status or "online"
+    elif has_groq:
         active_engine = f"groq:{settings.COPILOT_MODEL_GROQ}"
-        engine_label = "Groq Qwen 27B AI" if "qwen" in settings.COPILOT_MODEL_GROQ.lower() else f"Groq ({settings.COPILOT_MODEL_GROQ})"
+        status_val = "configured"
     elif has_gemini:
         active_engine = f"gemini:{settings.COPILOT_MODEL_GEMINI}"
-        engine_label = f"Gemini ({settings.COPILOT_MODEL_GEMINI})"
+        status_val = "configured"
     else:
         active_engine = "offline:deterministic-forensic"
+        status_val = "offline-fallback"
+        
+    if "qwen" in active_engine.lower():
+        engine_label = "Groq Qwen 27B AI"
+    elif "gemini" in active_engine.lower():
+        engine_label = f"Gemini ({settings.COPILOT_MODEL_GEMINI})"
+    elif "groq" in active_engine.lower():
+        engine_label = f"Groq ({active_engine.split(':')[-1]})"
+    else:
         engine_label = "Offline Forensic Engine"
         
     return CopilotStatusResponse(
-        status="online" if (has_groq or has_gemini) else "offline-fallback",
+        status=status_val,
         active_engine=active_engine,
         engine_label=engine_label,
         groq_configured=has_groq,
@@ -276,6 +293,10 @@ async def chat_with_copilot(req: CopilotChatRequest):
         reply_text, chips = generate_deterministic_reply(req.message, req.scan_context or {})
         suggested_chips = chips
         engine_used = "offline:deterministic-forensic"
+
+    global _last_observed_engine, _last_observed_status
+    _last_observed_engine = engine_used
+    _last_observed_status = "offline-fallback" if engine_used.startswith("offline") else "online"
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 2)
     

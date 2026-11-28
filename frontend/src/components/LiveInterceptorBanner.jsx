@@ -173,11 +173,14 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
 
     setInterceptedThreat(alertPayload);
 
-    // Auto-dismiss the alert banner card after 5 seconds
-    if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
-    dismissTimerRef.current = setTimeout(() => {
-      setInterceptedThreat(null);
-    }, 5000);
+    // Auto-dismiss the alert banner card after 5 seconds (starts fresh period only on a new message)
+    if (lastNotifiedTextRef.current !== cleanText || !dismissTimerRef.current) {
+      if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = setTimeout(() => {
+        setInterceptedThreat(null);
+        dismissTimerRef.current = null;
+      }, 5000);
+    }
 
     // 2. Play acoustic chime feedback
     playAlertChime(alertPayload.isScam);

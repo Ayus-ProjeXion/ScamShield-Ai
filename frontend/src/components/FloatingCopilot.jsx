@@ -60,6 +60,7 @@ export function FloatingCopilot({ scanResult, isDark }) {
   const [engineUsed, setEngineUsed] = useState('groq:qwen/qwen3.8-27b');
   const [isOnline, setIsOnline] = useState(true);
   const messagesEndRef = useRef(null);
+  const hasChatRunRef = useRef(false);
 
   // Sync live copilot engine status on mount & drawer open
   useEffect(() => {
@@ -68,12 +69,12 @@ export function FloatingCopilot({ scanResult, isDark }) {
       try {
         const res = await fetchCopilotApi('/api/v1/copilot/status');
         const data = await res.json();
-        if (isMounted) {
+        if (isMounted && !hasChatRunRef.current) {
           setEngineUsed(data.active_engine || 'groq:qwen/qwen3.8-27b');
           setIsOnline(data.status === 'online');
         }
       } catch (err) {
-        if (isMounted) {
+        if (isMounted && !hasChatRunRef.current) {
           setEngineUsed('offline:deterministic-forensic');
           setIsOnline(false);
         }
@@ -148,6 +149,7 @@ export function FloatingCopilot({ scanResult, isDark }) {
 
       const data = await response.json();
       const used = data.engine_used || 'offline:deterministic-forensic';
+      hasChatRunRef.current = true;
       setEngineUsed(used);
       setIsOnline(!used.startsWith('offline'));
       setMessages(prev => [
@@ -160,6 +162,7 @@ export function FloatingCopilot({ scanResult, isDark }) {
       ]);
     } catch (err) {
       console.warn('Copilot call fallback:', err);
+      hasChatRunRef.current = true;
       setEngineUsed('offline:deterministic-forensic');
       setIsOnline(false);
       // Fallback offline message
