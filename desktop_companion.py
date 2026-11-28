@@ -97,8 +97,8 @@ def fallback_powershell_toast(title: str, msg: str):
             "$obj.BalloonTipTitle = $inputData.title; "
             "$obj.BalloonTipText = $inputData.msg; "
             "$obj.Visible = $True; "
-            "$obj.ShowBalloonTip(7000); "
-            "Start-Sleep -Seconds 10; "
+            "$obj.ShowBalloonTip(5000); "
+            "Start-Sleep -Seconds 5; "
             "$obj.Dispose()"
         )
         proc = subprocess.Popen(
@@ -136,7 +136,7 @@ def show_native_windows_toast(verdict: str, risk_score: float, threat_type: str,
     if is_scam:
         title = f"🚨 ∀VITR AI: SCAM DETECTED! ({int(risk_score)}%)"
         msg = f"[{threat_type}]\n\"{clean_preview}\"\n👉 {advice}"
-        sound = audio.Reminder if HAS_WINOTIFY else None
+        sound = audio.IM if HAS_WINOTIFY else None
     elif is_careful:
         title = f"🟡 ∀VITR AI: CAUTION RECOMMENDED ({int(risk_score)}%)"
         msg = f"[{threat_type}]\n\"{clean_preview}\"\n👉 {advice}"
@@ -148,11 +148,12 @@ def show_native_windows_toast(verdict: str, risk_score: float, threat_type: str,
 
     if HAS_WINOTIFY:
         try:
-            # winotify requires ASCII-only app_id
+            # winotify requires ASCII-only app_id with 5-second short duration
             toast = Notification(
                 app_id="VITR AI Threat Shield",
                 title=title,
-                msg=msg
+                msg=msg,
+                duration="short"
             )
             if sound:
                 toast.set_audio(sound, loop=False)

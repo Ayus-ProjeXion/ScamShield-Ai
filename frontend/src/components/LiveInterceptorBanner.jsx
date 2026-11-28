@@ -27,23 +27,23 @@ function playAlertChime(isScam) {
     gain.connect(ctx.destination);
 
     if (isScam) {
-      // 🚨 High-urgency alert ping (Dual tone 880Hz -> 440Hz)
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
+      // 🚨 Toned-down, gentle alert chime (Soft sine wave, low volume)
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(392, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
       osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.18);
+      osc.stop(ctx.currentTime + 0.16);
     } else {
-      // 🟢 Gentle high-clarity safe chime (587Hz -> 880Hz)
+      // 🟢 Gentle safe chime (Soft sine wave)
       osc.type = 'sine';
       osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.04, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
       osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.14);
+      osc.stop(ctx.currentTime + 0.12);
     }
   } catch (err) {
     // Audio context may be muted or require user gesture - silent pass
@@ -68,6 +68,7 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
   const lastProcessedTimeRef = useRef(0);
   const lastNotifiedTextRef = useRef('');
   const isCheckingRef = useRef(false);
+  const dismissTimerRef = useRef(null);
 
   // Fast autonomous heuristic engine (< 0.05ms execution)
   const classifyMessage = (rawText) => {
@@ -171,6 +172,12 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
     };
 
     setInterceptedThreat(alertPayload);
+
+    // Auto-dismiss the alert banner card after 5 seconds
+    if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+    dismissTimerRef.current = setTimeout(() => {
+      setInterceptedThreat(null);
+    }, 5000);
 
     // 2. Play acoustic chime feedback
     playAlertChime(alertPayload.isScam);
