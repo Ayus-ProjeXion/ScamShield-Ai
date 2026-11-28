@@ -15,12 +15,12 @@
 
 ### **DEVELOPED AND SUBMITTED BY:**
 
-| Full Name | Role / Specialization | Contact / Institutional Profile |
-| :--- | :--- | :--- |
-| **Ayusman Mishra** | AI/ML Architect & Backend Systems Lead | Full-Stack Security & LLM Grounding |
-| **Ankita Pattanaik** | Security Research & Cryptographic Forensics Lead | Forensic Evidence & Threat Modeling |
-| **Abhinav Panda** | Real-Time Systems & Edge Desktop Engineering | Low-Latency OS Interception & Telemetry |
-| **Pratyasha Behera** | Frontend Experience & UX Systems Lead | Accessible Cyber Defense & Visualization |
+| S.No. | Candidate / Team Member Name |
+| :---: | :--- |
+| 1 | **Ayusman Mishra** |
+| 2 | **Ankita Pattanaik** |
+| 3 | **Abhinav Panda** |
+| 4 | **Pratyasha Behera** |
 
 **Academic / Hackathon Cycle:** 2025 – 2026  
 **Platform Status:** v4.2 Production Certified | Fully Deployed & Verified
