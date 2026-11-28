@@ -175,8 +175,13 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
     // 2. Play acoustic chime feedback
     playAlertChime(alertPayload.isScam);
 
-    // 3. Desktop Native Push Notification (debounced per unique text)
-    if (allowDesktopPush && hasNotificationPermission && lastNotifiedTextRef.current !== cleanText) {
+    // Desktop Native Push Notification (debounced per unique text)
+    const canPush = allowDesktopPush && (
+      hasNotificationPermission ||
+      (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted')
+    );
+
+    if (canPush && lastNotifiedTextRef.current !== cleanText) {
       lastNotifiedTextRef.current = cleanText;
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
         const preview = cleanText.length > 70 ? cleanText.substring(0, 67) + '...' : cleanText;
@@ -184,14 +189,14 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
           if (alertPayload.isScam) {
             new Notification('🚨 ∀VITR AI: SCAM INTERCEPTED!', {
               body: `[🚨 Scam Detected ${alertPayload.risk}%] ${alertPayload.threatType}\n"${preview}"\n👉 ${alertPayload.advice}`,
-              icon: '/favicon.ico',
+              icon: '/favicon.svg',
               tag: 'avitr-live-alert',
               renotify: true
             });
           } else if (alertPayload.isCareful) {
             new Notification('🟡 ∀VITR AI: CAUTION RECOMMENDED', {
               body: `[🟡 Be Careful ${alertPayload.risk}%] ${alertPayload.threatType}\n"${preview}"\n${alertPayload.advice}`,
-              icon: '/favicon.ico',
+              icon: '/favicon.svg',
               tag: 'avitr-live-alert',
               renotify: true
             });
@@ -244,16 +249,16 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
       }
     };
 
-    // Initial check when activated
-    checkClipboardNow(false, false);
+    // Check clipboard upon activation and on periodic interval
+    checkClipboardNow(true, false);
 
-    // 120ms cycle for instant response while active
-    const intervalId = setInterval(() => checkClipboardNow(true, false), 120);
+    // 150ms cycle for instant response while active
+    const intervalId = setInterval(() => checkClipboardNow(true, false), 150);
 
-    const handleFocus = () => checkClipboardNow(false, false);
+    const handleFocus = () => checkClipboardNow(true, false);
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        checkClipboardNow(false, false);
+        checkClipboardNow(true, false);
       }
     };
     const handleCopy = () => setTimeout(() => checkClipboardNow(true, true), 10);
@@ -284,11 +289,20 @@ export function LiveInterceptorBanner({ onTriggerScan, onOpenReport, isDark }) {
     }
   };
 
-  const toggleLiveInterceptor = () => {
+  const toggleLiveInterceptor = async () => {
     const nextState = !isLiveActive;
     setIsLiveActive(nextState);
-    if (nextState && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-      requestNotificationPermission();
+    if (nextState && typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'default') {
+        try {
+          const perm = await Notification.requestPermission();
+          setHasNotificationPermission(perm === 'granted');
+        } catch (e) {
+          console.warn('Permission request error:', e);
+        }
+      } else if (Notification.permission === 'granted') {
+        setHasNotificationPermission(true);
+      }
     }
   };
 
