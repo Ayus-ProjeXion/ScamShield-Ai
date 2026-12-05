@@ -77,12 +77,22 @@ def run_api_suite() -> bool:
         if detail:
             print(f"       -> {detail}")
 
-    # 1. Root Discovery
+    # 1. Root Discovery & Keep-Alive Ping
     r = client.get("/")
     check(
         "Root Discovery Endpoint (GET /)",
         r.status_code == 200 and "endpoints" in r.json(),
         f"Status: {r.status_code} | Project: {r.json().get('project')}",
+    )
+
+    r_ping = client.get("/ping")
+    r_head = client.head("/ping")
+    check(
+        "Keep-Alive Ping Endpoint (GET & HEAD /ping)",
+        r_ping.status_code == 200
+        and r_ping.json().get("status") == "alive"
+        and r_head.status_code == 200,
+        f"GET: {r_ping.status_code} | HEAD: {r_head.status_code}",
     )
 
     # 2. Health Metrics

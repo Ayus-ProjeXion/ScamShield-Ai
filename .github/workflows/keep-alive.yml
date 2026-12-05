@@ -1,0 +1,27 @@
+name: Render Keep-Alive Ping
+
+on:
+  schedule:
+    # Off-minute cadence (~9 min) avoids top-of-hour runner queues and stays under Render's 15-min idle sleep threshold
+    - cron: '4,13,22,31,40,49,58 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-backend:
+    name: Keep Render Backend Warm
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Ping Render /ping Endpoint
+        run: |
+          BASE_URL="${{ vars.BACKEND_URL || 'https://avitr-ai-backend.onrender.com' }}"
+          STATUS=$(curl -sS -o /tmp/ping_resp.json -w "%{http_code}" --max-time 65 --retry 2 --retry-delay 5 "${BASE_URL}/ping")
+          echo "Ping status: $STATUS"
+          cat /tmp/ping_resp.json || true
+          if [ "$STATUS" != "200" ]; then
+            # Fallback to /health before failing in case an older build is still serving
+            STATUS_HEALTH=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 65 "${BASE_URL}/health")
+            echo "Fallback /health status: $STATUS_HEALTH"
+            test "$STATUS_HEALTH" = "200"
+          fi

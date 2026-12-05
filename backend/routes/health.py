@@ -1,22 +1,34 @@
 import time
 import datetime
 from collections import deque
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from backend.schemas import HealthResponse
 from backend.config import settings
 from backend.database import db
-from ai.detector import ScamDetector
+from backend.routes.scan import get_detector
 
 router = APIRouter(tags=["System Health"])
 
 # Rolling window of recent inference latencies for P50/P95/P99 observability
 _recent_latencies = deque(maxlen=100)
 
+
+@router.api_route("/ping", methods=["GET", "HEAD"], summary="Lightweight Keep-Alive Ping")
+async def keep_alive_ping(response: Response):
+    """Ultra-lightweight liveness endpoint for Render keep-alive monitors."""
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "status": "alive",
+        "project": settings.PROJECT_NAME,
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+
+
 @router.get("/health", response_model=HealthResponse, summary="System Health & AI Engine Metrics")
 @router.get("/api/v1/health", response_model=HealthResponse, summary="System Health & AI Engine Metrics (v1)")
 async def health_check():
-    detector = ScamDetector()
+    detector = get_detector()
     
     # Measure live microsecond inference benchmark
     t0 = time.perf_counter()

@@ -1,14 +1,16 @@
+import os
 import time
 import uuid
+import asyncio
 import logging
 from contextlib import asynccontextmanager
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.config import settings
 from backend.routes import scan, report, feed, health, copilot
-from ai.detector import ScamDetector
 
 # Configure structured logging
 logging.basicConfig(
@@ -17,16 +19,45 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ScamShieldAPI")
 
+
+async def _keep_alive_loop(target_url: str, interval_seconds: int = 600):
+    """Periodically pings the public Render URL to reduce idle sleep."""
+    ping_url = f"{target_url.rstrip('/')}/ping"
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        while True:
+            await asyncio.sleep(interval_seconds)
+            try:
+                res = await client.get(ping_url)
+                logger.info(f"Keep-alive self-ping {ping_url} -> {res.status_code}")
+            except Exception as exc:
+                logger.warning(f"Keep-alive self-ping failed: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Warm up AI detector and model in memory
+    # Startup: Warm up singleton AI detector and model in memory
     logger.info("Initializing ScamShield AI Engine in memory...")
     t0 = time.perf_counter()
-    detector = ScamDetector()
+    detector = scan.get_detector()
     _ = detector.analyze("Engine warm up ping", client_id="warmup_probe")
     elapsed = round((time.perf_counter() - t0) * 1000, 2)
     logger.info(f"ScamShield AI Engine warmed up in {elapsed} ms. Ready for incoming traffic!")
+
+    # Optional self-ping background loop when hosted on Render
+    keep_alive_task = None
+    external_url = os.getenv("KEEP_ALIVE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+    if external_url and external_url.startswith("http"):
+        keep_alive_task = asyncio.create_task(_keep_alive_loop(external_url))
+        logger.info(f"Keep-alive background loop active for {external_url}")
+
     yield
+
+    if keep_alive_task:
+        keep_alive_task.cancel()
+        try:
+            await keep_alive_task
+        except asyncio.CancelledError:
+            pass
     logger.info("ScamShield API shutting down gracefully.")
 
 app = FastAPI(
