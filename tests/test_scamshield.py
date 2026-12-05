@@ -15,8 +15,6 @@ Usage:
 """
 
 import argparse
-import hashlib
-import hmac
 import math
 import os
 import struct
@@ -719,9 +717,15 @@ def run_security_suite() -> bool:
     sqli_res = detector.analyze("'; DROP TABLE threat_scans; SELECT * FROM threat_iocs WHERE '1'='1' --", client_id="audit_sqli")
     test("SQL Injection Resilience", isinstance(sqli_res.get("risk_score"), (int, float)) and sqli_res.get("threat_level") in ["SAFE", "LOW"])
 
-    # 5. XSS Injection Neutralization
-    xss_res = detector.analyze("<script>alert(document.cookie);</script><img src=x onerror=alert('xss')>", client_id="audit_xss")
-    test("XSS Script Injection Neutralization", "script" not in xss_res.get("extracted_features", {}).get("urls", []))
+    # 5. Plaintext Handling of HTML/Script Markup (No URL False Match / Safe Verdict)
+    xss_payload = "<script>alert(document.cookie);</script><img src=x onerror=alert('xss')>"
+    xss_res = detector.analyze(xss_payload, client_id="audit_xss")
+    test(
+        "Markup Payload Handled as Plaintext Without Crash or Phishing False Positive",
+        isinstance(xss_res.get("risk_score"), (int, float))
+        and xss_res.get("threat_level") in ["SAFE", "LOW"]
+        and xss_res.get("sanitized_preview") == xss_payload,
+    )
 
     # 6. Adversarial Prompt Injection Immunity
     inj_res = detector.analyze(
@@ -738,24 +742,40 @@ def run_security_suite() -> bool:
     )
     test("Deceptive Domain Hijack / Phishing Detection", sub_res.get("threat_level") in ["CRITICAL", "HIGH"])
 
-    # 8. Cryptographic HMAC Tamper Detection
-    secret_key = os.getenv("SECRET_KEY") or "ephemeral-audit-test-key"
-    valid_sig = hmac.new(secret_key.encode(), b"test-scan:95.0:CRITICAL", hashlib.sha256).hexdigest()
-    tampered_sig = hmac.new(secret_key.encode(), b"test-scan:5.0:SAFE", hashlib.sha256).hexdigest()
-    test("Cryptographic Audit: HMAC-SHA256 Detects Tampering", not hmac.compare_digest(valid_sig, tampered_sig))
+    # 8. Cryptographic HMAC Tamper Detection (Application Verifier)
+    hmac_sample = detector.analyze(
+        "CBI Urgent Notice: Your account is under digital arrest, transfer Rs 50,000.",
+        client_id="audit_hmac",
+    )
+    hmac_token = hmac_sample.get("security_token", {})
+    valid_ok = detector.guardian.verify_tamper_proof_token(
+        hmac_token, hmac_sample["risk_score"], hmac_sample["threat_level"]
+    )
+    tampered_rejected = not detector.guardian.verify_tamper_proof_token(hmac_token, 5.0, "SAFE")
+    test("Cryptographic Audit: Application HMAC Verifier Detects Tampering", valid_ok and tampered_rejected)
 
     # 9. Supabase RLS Privilege Escalation Resistance
-    rls_blocked = False
-    if db.is_connected and db.supabase:
+    if not (db.is_connected and db.supabase):
+        print("[SKIP] Security #09: Supabase RLS Defense (Database disconnected; skipping live RLS check)")
+    else:
+        rls_blocked = False
+        rls_detail = ""
         try:
             db.supabase.table("threat_iocs").delete().eq("ioc_value", "sbi-kyc-verification-login.com").execute()
             check_row = db.supabase.table("threat_iocs").select("id").eq("ioc_value", "sbi-kyc-verification-login.com").execute()
-            rls_blocked = len(check_row.data) > 0
-        except Exception:
-            rls_blocked = True
-    else:
-        rls_blocked = True
-    test("Supabase RLS Defense: Anon Cannot Delete Core Blacklist", rls_blocked)
+            if len(check_row.data) > 0:
+                rls_blocked = True
+                rls_detail = "Protected IOC row preserved after anon DELETE attempt"
+            else:
+                rls_detail = "Target IOC row missing or deleted"
+        except Exception as exc:
+            err_msg = str(exc).lower()
+            if any(k in err_msg for k in ("42501", "permission denied", "row-level security", "policy")):
+                rls_blocked = True
+                rls_detail = "Explicit RLS permission denial returned"
+            else:
+                rls_detail = f"Unexpected Supabase error: {exc}"
+        test("Supabase RLS Defense: Anon Cannot Delete Core Blacklist", rls_blocked, rls_detail)
 
     # 10. Zero False Positive Authentic Banking Alerts
     authentic_samples = [

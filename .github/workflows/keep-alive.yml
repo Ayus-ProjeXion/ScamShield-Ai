@@ -16,12 +16,12 @@ jobs:
       - name: Ping Render /ping Endpoint
         run: |
           BASE_URL="${{ vars.BACKEND_URL || 'https://avitr-ai-backend.onrender.com' }}"
-          STATUS=$(curl -sS -o /tmp/ping_resp.json -w "%{http_code}" --max-time 65 --retry 2 --retry-delay 5 "${BASE_URL}/ping")
+          STATUS=$(curl -sS -o /tmp/ping_resp.json -w "%{http_code}" --max-time 65 --retry 2 --retry-delay 5 "${BASE_URL}/ping") || STATUS="000"
           echo "Ping status: $STATUS"
-          cat /tmp/ping_resp.json || true
+          cat /tmp/ping_resp.json 2>/dev/null || true
           if [ "$STATUS" != "200" ]; then
             # Fallback to /health before failing in case an older build is still serving
-            STATUS_HEALTH=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 65 "${BASE_URL}/health")
+            STATUS_HEALTH=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 65 "${BASE_URL}/health") || STATUS_HEALTH="000"
             echo "Fallback /health status: $STATUS_HEALTH"
             test "$STATUS_HEALTH" = "200"
           fi
