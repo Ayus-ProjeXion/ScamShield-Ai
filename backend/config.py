@@ -1,8 +1,11 @@
 import os
+import secrets
 from typing import List, Optional
 from dotenv import load_dotenv
 
 load_dotenv()
+
+_EPHEMERAL_FALLBACK_SECRET = secrets.token_hex(32)
 
 class Settings:
     PROJECT_NAME: str = "ScamShield AI"
@@ -14,8 +17,8 @@ class Settings:
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "mock-anon-key")
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "mock-service-role-key")
     
-    # Security & CORS (Hardened: No wildcard credentials)
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "scamshield-super-secret-hmac-key-2026")
+    # Security & CORS (Hardened: No wildcard credentials or static default secret)
+    SECRET_KEY: str = os.getenv("SECRET_KEY") or _EPHEMERAL_FALLBACK_SECRET
     ALLOWED_ORIGINS: List[str] = [
         origin.strip() for origin in os.getenv(
             "ALLOWED_ORIGINS",

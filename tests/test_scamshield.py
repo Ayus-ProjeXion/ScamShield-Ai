@@ -685,7 +685,7 @@ def run_security_suite() -> bool:
 
     # 2. Frontend Secret Leak Audit
     frontend_dir = os.path.join(os.getcwd(), "frontend", "src")
-    forbidden_tokens = ["SUPABASE_SERVICE_ROLE_KEY", "scamshield-super-secret", "SERVICE_ROLE"]
+    forbidden_tokens = ["SUPABASE_SERVICE_ROLE_KEY", "gsk_", "AIza", "SERVICE_ROLE"]
     leak_found = False
     for root, _, files in os.walk(frontend_dir):
         for f in files:
@@ -729,7 +729,7 @@ def run_security_suite() -> bool:
     test("Deceptive Domain Hijack / Phishing Detection", sub_res.get("threat_level") in ["CRITICAL", "HIGH"])
 
     # 8. Cryptographic HMAC Tamper Detection
-    secret_key = os.getenv("SECRET_KEY", "scamshield-super-secret-hmac-key-2026")
+    secret_key = os.getenv("SECRET_KEY") or "ephemeral-audit-test-key"
     valid_sig = hmac.new(secret_key.encode(), b"test-scan:95.0:CRITICAL", hashlib.sha256).hexdigest()
     tampered_sig = hmac.new(secret_key.encode(), b"test-scan:5.0:SAFE", hashlib.sha256).hexdigest()
     test("Cryptographic Audit: HMAC-SHA256 Detects Tampering", not hmac.compare_digest(valid_sig, tampered_sig))
