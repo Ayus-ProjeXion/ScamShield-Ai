@@ -228,18 +228,34 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Personal Reference & Guides (Local Only)
+# Personal Reference, Planning & AI Workflow Docs (Local Only)
 Git_Beginner_Guide.pdf
 generate_git_pdf.py
 generate_defense_guide_pdf.py
 generate_judge_pdf.py
 generate_questions_pdf.py
-questions/
-*.pdf
+generate_report.py
+generate_test_screenshots.py
 generate_audio_benchmark.py
 generate_email_benchmark.py
+verify_supabase.py
+PRD.md
+architecture.md
+design.md
+memory.md
+phases.md
+rules.md
+TEST_SUITE_GUIDE.md
+PROJECT_REPORT.md
+ScamShield_AI_Project_Report.docx
+questions/
+*.pdf
+*.docx
 test_cred_check.py
 test_emails/
+test_sms/
+test_audio/
+test_screenshots/
 *.eml
 
 # Machine Learning & Audio Temporary Files

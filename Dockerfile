@@ -22,8 +22,6 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY ai/ /app/ai/
 COPY backend/ /app/backend/
 COPY database/ /app/database/
-COPY verify_supabase.py /app/
-COPY test_security_deep_audit.py /app/
 
 # Create non-root security user
 RUN useradd -m -u 1001 scamshield && \

@@ -14,7 +14,7 @@
 ![Database](https://img.shields.io/badge/Database-Supabase%20Postgres-3ECF8E.svg?logo=supabase&logoColor=white)
 ![Frontend: Vercel](https://img.shields.io/badge/Frontend-Vercel%20Live-black.svg?logo=vercel&logoColor=white)
 ![Backend: Render](https://img.shields.io/badge/Backend-Render%20Live-46E3B7.svg?logo=render&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-12%2F12%20Passing%20(100%25)-brightgreen.svg)
+![Tests](https://img.shields.io/badge/Tests-207%2F207%20Passing%20(100%25)-brightgreen.svg)
 
 **An ultra-fast (< 5 ms inference), 4-modality dual-engine cyber-fraud intelligence system designed to intercept malicious SMS, spoofed emails, fraudulent voice calls, and scam screenshots with zero cloud privacy exposure.**
 
@@ -150,10 +150,10 @@ ScamShield-Ai/
 │   ├── config.py                    # Environment settings & Pydantic configuration
 │   ├── schemas.py                   # Pydantic v2 request/response schemas
 │   ├── database.py                  # Supabase database client with thread-pool offloading
-│   ├── test_api.py                  # 12-test comprehensive REST test suite
 │   └── routes/                      # Modular API route controllers
 │       ├── __init__.py
 │       ├── scan.py                  # Multi-modal scan endpoints (/scan/text, /scan/email, /scan/audio)
+│       ├── copilot.py               # Grounded AI Threat Copilot (Groq / Gemini / Offline fallback)
 │       ├── report.py                # Community incident reporting (/report, /reports)
 │       ├── feed.py                  # Public threat intelligence feed (/feed)
 │       └── health.py                # Health checks & system telemetry (/health)
@@ -164,43 +164,23 @@ ScamShield-Ai/
 │   └── client.py                    # Direct database client connector
 ├── frontend/                        # Mission Control Web Application
 │   ├── public/                      # Static assets & sample fixtures
-│   │   ├── test_screenshots/        # 6 authentic high-contrast test screenshots
-│   │   ├── bank_otp_scam.wav        # Sample audio recordings
-│   │   └── digital_arrest_scam.wav
+│   │   └── test_screenshots/        # In-app sample screenshots
 │   ├── src/                         # React 18 source code
 │   │   ├── main.jsx                 # Application entry point
-│   │   ├── App.jsx                  # Main dashboard layout & Bayesian confidence state
-│   │   ├── index.css                # Tailwind CSS luxury theme styles
+│   │   ├── App.jsx                  # Main dashboard layout & state
+│   │   ├── index.css                # Tailwind CSS styles
 │   │   ├── components/              # Modular UI components
-│   │   │   ├── Navbar.jsx           # Unified ∀VITR brand mark & theme toggle
-│   │   │   ├── ThreatScanner.jsx    # 4-modality scanner with on-device Tesseract OCR & presets
-│   │   │   ├── ThreatHUD.jsx        # Threat forensics result card & circular risk gauge
-│   │   │   ├── LiveScamCarousel.jsx # Real-time verified incident carousel
-│   │   │   ├── IncidentModal.jsx    # Deep-dive forensic dossier modal
-│   │   │   └── ReportModal.jsx      # Citizen scam submission modal
 │   │   └── data/                    # Local mock feeds and scenarios
 │   ├── package.json                 # Frontend dependencies (React, Vite, Tesseract.js, Lucide)
 │   ├── vite.config.js               # Vite bundler configuration
-│   └── tailwind.config.js           # 60-30-10 luxury cyber-defense palette
-├── test_screenshots/                # Standalone test screenshot repository
-│   ├── safe_swiggy_delivery_receipt.png
-│   ├── safe_bank_transaction_alert.png
-│   ├── scam_whatsapp_cbi_digital_arrest.png
-│   ├── scam_electricity_bill_cutoff.png
-│   ├── scam_whatsapp_part_time_job.png
-│   └── scam_fake_upi_payment_receipt.png
-├── test_audio/                      # 22 diverse audio call test samples
-├── test_emails/                     # 16 authentic RFC email phishing test cases
-├── generate_test_screenshots.py     # Deterministic PIL screenshot generator
-├── generate_report.py               # 30+ milestone automated Word report generator
+│   └── tailwind.config.js           # Theme palette
+├── tests/                           # Unified Test & Security Suite
+│   └── test_scamshield.py           # Consolidated API, AI, Hinglish & security audit runner
+├── desktop_companion.py             # Real-time Windows clipboard scam interceptor
+├── start-companion.bat              # Windows companion launcher
 ├── package.json                     # Root npm proxy orchestrator ("npm run dev")
-├── docker-compose.yml               # Containerized stack deployment
-├── PRD.md                           # Product Requirements Document
-├── architecture.md                  # Comprehensive System Architecture Specification
-├── phases.md                        # Phased Project Roadmap
-├── rules.md                         # Engineering Standards & Non-LLM Mandate
-├── memory.md                        # Architectural Decision Records (ADRs)
-└── ScamShield_AI_Project_Report.docx # Living 30-milestone comprehensive project report
+├── Dockerfile                       # Container image build
+└── docker-compose.yml               # Containerized stack deployment
 ```
 
 ---
@@ -269,11 +249,11 @@ npm run dev
 ```
 * Frontend starts at: **[http://localhost:5173](http://localhost:5173)**
 
-### Running the Backend Test Suite
+### Running the Unified Test Suite
 ```powershell
-python -m backend.test_api
+python -m tests.test_scamshield
 ```
-*(Executes 12 automated E2E tests validating scans, HMAC tokens, emails, audio, Supabase persistence, and boundary limits with 100% success).*
+*(Runs the consolidated API Gateway, AI Threat Matrix, Hinglish Benchmark, and Security Audit suites in one pass, or run an individual suite via `--suite api|ai|hinglish|security`).*
 
 ---
 
